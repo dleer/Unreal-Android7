@@ -123,7 +123,7 @@ jobs:
           test "$VCODE" = "$UNREAL_CI_VERSION_CODE"
           echo "- Version: $VNAME (versionCode $VCODE)" >> "$GITHUB_STEP_SUMMARY"
           mkdir -p dist
-          cp "$APK" "dist/Unreal-TegraK1-${VNAME//+/-}.apk"
+          cp "$APK" "dist/Unreal-${VNAME//+/-}.apk"
           ls -l dist
 
       - name: Check K1 instructions in libUnreal.so
