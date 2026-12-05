@@ -52,6 +52,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+          # Unused sample wrapper jar shipped inside SDL2's android-project
+          # (thirdparty/SDL2/android-project/gradle/wrapper). Not executed by this build.
+          allow-checksums: 2c23278a62dc9f96ab11bee897d9f53e6479d6419135e4560ce822a6431df5e5
 
       - name: Build shieldK1Release
         run: gradle --no-daemon --stacktrace :app:assembleShieldK1Release
