@@ -847,6 +847,15 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
 
     // Send a message from the SDLMain thread
     boolean sendCommand(int command, Object data) {
+        // UNREAL_ANDROID_ALWAYS_IMMERSIVE_V232
+        // UE1 creates its SDL window without SDL_WINDOW_FULLSCREEN on purpose (see
+        // UNREAL_ANDROID_ACTIVITY_FULLSCREEN_ONLY in NSDLViewport.cpp). SDL then asks for
+        // the windowed style, which showed the status bar and stopped SDL re-hiding it
+        // (visible on the SHIELD Tablet K1, Android 7.0). The game is always fullscreen
+        // on Android, so keep the immersive style for every window-style request.
+        if (command == COMMAND_CHANGE_WINDOW_STYLE) {
+            data = Integer.valueOf(1);
+        }
         Message msg = commandHandler.obtainMessage();
         msg.arg1 = command;
         msg.obj = data;

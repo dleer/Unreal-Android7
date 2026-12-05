@@ -744,6 +744,7 @@ val prepareSources = tasks.register("prepareSources") {
         requirePatched(layout.projectDirectory.file("src/main/java/com/ast/unreal/UnrealSDLActivity.java").asFile, "UNREAL_ANDROID_CHROMEOS_MOUSE_ACTIVITY_ROUTE_V205F1")
         requirePatched(sdl2Dir.asFile.resolve("src/video/android/SDL_androidmouse.c"), "UNREAL_ANDROID_CHROMEOS_MOUSE_HIRES_EVENT_V210")
         requirePatched(sdl2Dir.asFile.resolve("android-project/app/src/main/java/org/libsdl/app/SDLActivity.java"), "UNREAL_ANDROID_API16_SDL_HID_GUARD_V212")
+        requirePatched(sdl2Dir.asFile.resolve("android-project/app/src/main/java/org/libsdl/app/SDLActivity.java"), "UNREAL_ANDROID_ALWAYS_IMMERSIVE_V232")
         requirePatched(sdl2Dir.asFile.resolve("android-project/app/src/main/java/org/libsdl/app/HIDDeviceManager.java"), "UNREAL_ANDROID_API16_HID_MANAGER_GUARD_V212")
         requirePatched(sdl2Dir.asFile.resolve("android-project/app/src/main/java/org/libsdl/app/HIDDeviceManager.java"), "UNREAL_ANDROID_HIDAPI_ABSENT_GUARD_V232")
         requirePatched(layout.projectDirectory.file("src/main/java/com/ast/unreal/UnrealDataPaths.java").asFile, "UNREAL_ANDROID_API16_DATAPATHS_V212")
