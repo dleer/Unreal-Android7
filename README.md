@@ -1,81 +1,45 @@
-<img width="2172" height="724" alt="image" src="https://github.com/Andiweli/Unreal-Android/blob/main/images/unreal-header.jpg" />
+<img width="2172" height="724" alt="Unreal Android" src="images/unreal-header.jpg" />
 
-# Unreal Android
+# Unreal Android 7 – NVIDIA SHIELD Tablet edition
 
-<p align="left">
-  <a href="README.md">README</a>
-  &nbsp;|&nbsp;
-  <a href="ROADMAP.md">ROADMAP</a>
-  &nbsp;|&nbsp;
-  <a href="https://github.com/Andiweli/Unreal-Android/releases">DOWNLOAD</a>
-  &nbsp;|&nbsp;
-  <a href="https://github.com/Andiweli/Unreal-Android/releases/tag/v1.6.1">OUYA VERSION</a>
-</p>
-
-![OS](https://img.shields.io/badge/up%20to-Android%2016-green)
-![Architecture](https://img.shields.io/badge/architecture-32/64bit-orange.svg)
-![AI](https://img.shields.io/badge/AI-assisted%20coding-6e7781)
-![Controller](https://img.shields.io/badge/Controls-Gamepad/Touch/Keyb-blueviolet)
-![Multiplayer](https://img.shields.io/badge/Multiplayer-local%20WiFi-blueviolet)
-
-[![Join The Lair on Discord](https://img.shields.io/badge/Discord-The%20Lair-5865F2?logo=discord&logoColor=white)](https://discord.gg/AB3WVBqD5G)
-[![Support via PayPal](https://img.shields.io/badge/Support%20via-PayPal-0070BA?logo=paypal&logoColor=white)](https://paypal.me/andiweli)
-
+A fork of [Andiweli/Unreal-Android](https://github.com/Andiweli/Unreal-Android), the Android port of Unreal (1998, Unreal Engine 1). This repository makes it run well on the **NVIDIA SHIELD Tablet / Tablet K1 on Android 7.0** with the **SHIELD Controller**, and fixes several problems that also affect the regular Android build.
 
 > [!NOTE]
-> Unofficial fan port.  
-> No game data included. Requires legally obtained Unreal v1.200 game files.  
-> This project is not official and is not endorsed by Epic Games.
-
-
-> [!IMPORTANT]
-> Video games on smartphones are great, but not user-friendly if they require more than two thumbs to control. For this reason, this port is designed for controller input and does only offer basic touchscreen controls.
->
-> This project is for preservation, experimentation and personal use only.  
-> Unreal, Unreal Engine and related trademarks are owned by Epic Games.  
-> This project is not affiliated with or endorsed by Epic Games.
+> Unofficial fan port. No game data is included: you need your own legally obtained Unreal v200 files.
+> Unreal, Unreal Engine and related trademarks are owned by Epic Games. This project is not affiliated with or endorsed by Epic Games.
 
 ---
 
-## ▣ Screenshots
+## What this repository adds
 
-<img width="1920" height="1080" alt="unreal0" src="https://github.com/user-attachments/assets/d169d5e7-128f-465c-8a0a-fc133e896c11" />
-<img width="1920" height="1080" alt="unreal1" src="https://github.com/user-attachments/assets/bff35f68-d400-4bea-af73-b65446853bda" />
-<img width="1920" height="1080" alt="unreal2" src="https://github.com/user-attachments/assets/0658ea17-b7fc-40e9-bbee-1c038b24f852" />
-<img width="1920" height="1080" alt="unreal3" src="https://github.com/user-attachments/assets/258ba31f-c790-46fa-bb57-1bff54a8db0c" />
+- **A dedicated Tegra K1 build.** The `shieldK1` APK is compiled for the SHIELD Tablet's Cortex-A15 CPU (`-mcpu=cortex-a15 -mfpu=neon-vfpv4`), which gives the engine hardware integer divide and fused multiply-add. CI checks every build for those instructions. The APK refuses to start on other processors.
+- **SHIELD Controller support.** Back works like Select (Translator in game, back in menus), and the controller's volume slider and NVIDIA button keep their system functions while playing.
+- **Master Volume** in the AUDIO/VIDEO menu.
+- **Fixes for imported Windows game folders.** A Windows `Unreal.ini`/`Default.ini` used to stop the game with "Can't find file for package 'Galaxy'" and could save a master volume of 0, muting all sound. Both are now repaired automatically.
+- **Fixes for older and 32-bit Android.** A startup crash on 32-bit devices running Android 4.3 or newer, and the status bar staying visible over the game.
+- **Signed releases that update in place.** CI signs every APK with this repository's key and gives each build a higher version number, so new builds install over old ones.
 
----
- 
-## ◈ Features
+## Which APK to install
 
-- Android support from Android 4.x (OUYA) up to Android 16
-- Improved Game Data Import – Unreal data can be imported via folder or ZIP selection and automatically installs to the app's data folder
-- Android Storage Access Fixed – SAF support added for modern Android versions where direct SD/file access is restricted
-- Legacy storage behavior friendly for old sideload devices (place game data on your microSD/Unreal folder)
-- Local WiFi multiplayer and botmatches are available
-- Added touch controls featuring *RetroTouch* for use without a controller
-- Added keyboard support (tested with Chromebook)
+Download from [Releases](https://github.com/dleer/Unreal-Android7/releases).
 
-> [!NOTE]
-> If you are experiencing problems with your player moving or turning slowly, please go to OPTIONS and Customize Controls.
+| APK | For |
+|---|---|
+| `Unreal-<version>-TegraK1-….apk` | NVIDIA SHIELD Tablet / Tablet K1 (Tegra K1), Android 7.0 |
+| `Unreal-<version>-Android.apk` | Every other Android device (32- and 64-bit ARM, Android 4.1 or newer) |
 
-## ▣ Requirements
-
-- Android 8.0 or newer for the regular Android build.
-- NVIDIA SHIELD Tablet / Tablet K1 on Android 7.0: use the `shieldK1` build (see below).
-- Chromebook with at least 4GB RAM and a powerful CPU (eg. MediaTek Kompano 520)
-- OpenGL ES 2.0 capable GPU.
-- A compatible device.
-- Android-compatible game controller recommended.
-- Unreal [v200 retail game data](https://archive.org/search?tab=all&query=unreal+v1.200).
+Both install as `com.ast.unreal`, so install only one. Development builds of the Tegra K1 APK are also attached to every CI run as the `Unreal-TegraK1-apk` artifact.
 
 > [!IMPORTANT]
-> ## Installation procedere
-> 1. Copy the required Unreal game .zip file to your microSD card or extract it to a folder like "Downloads".  
-> 2. At first start, the game asks for this .zip file or a folder where it is extracted.  
-> 3. Installation takes a while, when finished the game starts.
+> A copy signed with a different key (an upstream release or a local debug build) has to be uninstalled once before installing these APKs. Uninstalling deletes `Android/data/com.ast.unreal`, including the imported game files, so keep your game ZIP or a copy of the `Unreal` folder.
 
-Required folders:
+## Installing the game data
+
+1. Copy your Unreal v200 game folder, or a ZIP of it, to the device (for example to Downloads).
+2. Start the game. On first start it asks for the folder or ZIP and imports it into the app's data folder. This takes a while.
+3. The game starts when the import is done.
+
+The game folder needs at least:
 
 ```text
 Unreal/
@@ -83,67 +47,58 @@ Unreal/
 ├── Maps/
 ├── Textures/
 ├── Sounds/
-├── Shared/
 └── Music/
 ```
 
+A Windows install folder works as it is: Windows-only drivers in its configuration are switched to the Android ones on start.
+
+## Controls
+
+The game is designed for a controller; touch controls (RetroTouch) are available when no controller is connected.
+
+| SHIELD Controller | Action |
+|---|---|
+| Start | Open / close the menu |
+| Back | Translator in game, back in menus |
+| Left stick / right stick | Move / look |
+| L3 + A | Toggle infinite ammo |
+| L3 + Y | Toggle infinite health |
+| Volume slider, NVIDIA button | System volume and voice search |
+
+Other buttons follow the bindings in OPTIONS > Customize Controls. If turning or moving feels slow, adjust it there.
+
 ---
 
-## ▣ NVIDIA SHIELD Tablet (Android 7.0)
+## Building
 
-A separate `shieldK1` build targets the SHIELD Tablet and Tablet K1 (Tegra K1, 32-bit) on Android 7.0, played with the SHIELD Controller.
+Builds run on GitHub Actions ([`.github/workflows/shield-k1.yml`](.github/workflows/shield-k1.yml)):
 
-- Build it with `gradlew :app:assembleShieldK1Release` (or `assembleShieldK1Android8SignedDebug` for a debuggable APK). It installs as `com.ast.unreal`, replacing the regular build and keeping its game data.
-- It is compiled for the Cortex-A15 (`-mcpu=cortex-a15 -mfpu=neon-vfpv4`) and refuses to start on other CPUs. Use the regular build everywhere else.
-- GitHub Actions builds it on every push (`Unreal-TegraK1-apk` artifact). CI builds are signed with the project release key and get a rising versionCode, so each one installs as an update over the previous one.
-- Switching from a copy signed with a different key (a debug build or an upstream release) needs one uninstall first. Uninstalling deletes `Android/data/com.ast.unreal`, so back up the `Unreal` folder or keep the game ZIP to import again.
-- SHIELD Controller: Start opens the menu, Back works like Select (Translator in game, back in menus), and the volume slider and NVIDIA button keep their system functions.
-- Device tuning notes for agents and reviewers are in [AGENTS.md](AGENTS.md); run `python3 tools/k1_lint.py --root .` before changing renderer or build code.
+- Every push to `main` or a `shield-*` branch, and every pull request, builds the signed Tegra K1 APK, verifies its signature and version, and checks `libUnreal.so` for the K1 instructions.
+- A version tag (`v2.3.2`, matching `androidVersionName`) also builds the regular Android APK and publishes both as a GitHub Release, with notes from `docs/releases/<tag>.md`.
+- Signing uses the repository secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` (optional: `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
 
----
-
-## ▣ Game data notes
-
-Game data is not bundled with this repository.
-
-You need to provide your own legal copy of Unreal 1998.  
-The Android installer checks for the required folders:
+To build locally you need JDK 17, Android SDK 36, NDK `23.2.8568313`, CMake `3.22.1` and Gradle 8.13 (the repository has no `gradle-wrapper.jar`; Android Studio works too). Set `sdk.dir` in `source/local.properties`, then from `source/`:
 
 ```text
-System
-Maps
-Textures
-Sounds
-Music
+gradle :app:assembleShieldK1Release   # Tegra K1 APK
+gradle :app:assembleNormalRelease     # regular Android APK
 ```
 
-If these folders are missing, the game will not start and the installer screen will ask you to select a valid folder or ZIP file.
+The build downloads the UE1, SDL2 and OpenAL Soft sources and applies this project's patches. Local builds are signed with the Android Studio debug key unless `ANDROID_KEYSTORE_FILE` and the password variables are set.
 
----
+## Repository layout
 
-## ❤️ Support
+| Path | Contents |
+|---|---|
+| `source/` | The Android app: Gradle build, Java launcher and SDL activity, native patch overlays for UE1 and SDL2 |
+| `AGENTS.md`, `docs/k1-reference.md` | Tegra K1 / Android 7.0 performance guidelines and measured device data, for contributors and review agents |
+| `tools/k1_lint.py` | Static checks for code that is slow or unsupported on the Tegra K1 |
+| `docs/releases/` | Release notes |
 
-If you enjoy this project and would like to support my work, you can make a small contribution via PayPal.
+## Credits
 
-Your support helps me spend more time maintaining existing projects, fixing bugs, improving compatibility, and working on new features.
+Based on [Unreal-Android](https://github.com/Andiweli/Unreal-Android) by Andiweli, which builds on the [UE1](https://github.com/fgsfdsfgs/UE1) source port by fgsfdsfgs, [SDL2](https://www.libsdl.org/) and [OpenAL Soft](https://github.com/kcat/openal-soft). See `source/THIRDPARTY.md`.
 
-[![Support via PayPal](https://img.shields.io/badge/Support%20via-PayPal-0070BA?logo=paypal\&logoColor=white)](https://paypal.me/andiweli)
+## Legal
 
-[![Join The Lair on Discord](https://img.shields.io/badge/Discord-The%20Lair-5865F2?logo=discord&logoColor=white)](https://discord.gg/AB3WVBqD5G)
-
-Thank you for your support!
-
----
-
-## ◎ Legal
-
-Unreal, Unreal Engine and related names, assets and trademarks are property of Epic Games.
-Portions of the materials used are trademarks and/or copyrighted works of Epic Games, Inc.
-
-This repository does **not** include commercial game data.  
-You must own a legal copy of Unreal to use this port.
-This material is not official and is not endorsed by Epic.
-
-All rights reserved by Epic.
-
-Do not use this project for commercial purposes.
+Unreal, Unreal Engine and related names, assets and trademarks are property of Epic Games. Portions of the materials used are trademarks and/or copyrighted works of Epic Games, Inc. This repository does **not** include commercial game data; you must own a legal copy of Unreal to use this port. This material is not official and is not endorsed by Epic Games. Do not use this project for commercial purposes.

@@ -1,18 +1,19 @@
-# Unreal-Android TODO / Roadmap
+# Unreal Android 7 – Roadmap
 
 ## Core Engine
 
 - [x] Unreal Engine 1 running on Android
-- [x] Android 8+ support
-- [x] OUYA support
+- [x] Android 4.1+ support (regular build), Android 7.0 (Tegra K1 build)
 - [x] OpenGL ES 2.0 renderer
 - [x] Local WiFi multiplayer
 - [x] Botmatch support
 - [x] ZIP / folder game data import
 - [x] Android SAF storage support
-- [x] Windows cross-platform build
 - [x] NVIDIA SHIELD Tablet (Tegra K1, Android 7.0) tuned build
-- [ ] SHIELD Tablet on-device verification (controller, frame time, `sdiv`/`vfma` in libUnreal.so)
+- [x] SHIELD Tablet runs: controller, audio, fullscreen
+- [ ] SHIELD Tablet frame-time measurements against AGENTS.md
+- [x] Master Volume in AUDIO/VIDEO
+- [x] Signed GitHub releases (Tegra K1 + Android)
 
 ## Graphics & Rendering
 
@@ -24,7 +25,6 @@
 ## Controls & Input
 
 - [x] Android gamepad support
-- [x] OUYA controller support
 - [x] Android mouse support
 - [x] Customizable controls
 - [x] Fix Controller recognition issues
