@@ -961,9 +961,13 @@ android {
             applicationId = "com.ast.unreal"
             minSdk = 24
             targetSdk = 36
-            versionCode = 15
+            // UNREAL_ANDROID_CI_VERSION_CODE_V232: CI passes a build number that rises on every
+            // run, so each new APK installs as an update over the previous one (Android
+            // refuses a lower versionCode). Local builds keep 15.
+            val ciVersionCode = System.getenv("UNREAL_CI_VERSION_CODE")?.toIntOrNull()
+            versionCode = ciVersionCode ?: 15
             versionName = androidVersionName
-            versionNameSuffix = "-ShieldK1"
+            versionNameSuffix = "-TegraK1" + (ciVersionCode?.let { "+ci$it" } ?: "")
             buildConfigField("boolean", "UNREAL_K1_TUNED", "true")
             ndk {
                 abiFilters += listOf("armeabi-v7a")

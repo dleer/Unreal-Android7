@@ -1,4 +1,4 @@
-name: SHIELD Tablet (K1) build
+name: Tegra K1 (SHIELD Tablet) build
 
 on:
   push:
@@ -86,6 +86,10 @@ jobs:
           echo "ANDROID_KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
 
+      - name: Set version code
+        # Rises with every run, so each APK installs as an update over the last one.
+        run: echo "UNREAL_CI_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
       - name: Build shieldK1Release
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -105,8 +109,22 @@ jobs:
             exit 1
           fi
           if [ "$HAS_KEYSTORE" != "true" ]; then
-            echo "::warning title=APK signature::No signing secrets available; APK is signed with the debug certificate."
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              echo "::warning title=APK signature::No signing secrets (fork PR); APK is signed with a throwaway debug certificate and will not install as an update."
+            else
+              echo "::error title=APK signature::ANDROID_KEYSTORE_BASE64 is not available; refusing to publish an APK that cannot update existing installs."
+              exit 1
+            fi
           fi
+          AAPT2=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/aapt2 | sort -V | tail -n 1)
+          "$AAPT2" dump badging "$APK" | head -n 1 | tee badging.txt
+          VCODE=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" badging.txt)
+          VNAME=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" badging.txt)
+          test "$VCODE" = "$UNREAL_CI_VERSION_CODE"
+          echo "- Version: $VNAME (versionCode $VCODE)" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p dist
+          cp "$APK" "dist/Unreal-TegraK1-${VNAME//+/-}.apk"
+          ls -l dist
 
       - name: Check K1 instructions in libUnreal.so
         # AGENTS.md section 4 "Build": check the disassembly for vfma and sdiv.
@@ -148,8 +166,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: unreal-shieldK1-release-apk
-          path: source/app/build/outputs/apk/shieldK1/release/*.apk
+          name: Unreal-TegraK1-apk
+          path: source/dist/*.apk
           if-no-files-found: error
 
       - name: Remove keystore

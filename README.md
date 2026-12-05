@@ -95,6 +95,8 @@ A separate `shieldK1` build targets the SHIELD Tablet and Tablet K1 (Tegra K1, 3
 
 - Build it with `gradlew :app:assembleShieldK1Release` (or `assembleShieldK1Android8SignedDebug` for a debuggable APK). It installs as `com.ast.unreal`, replacing the regular build and keeping its game data.
 - It is compiled for the Cortex-A15 (`-mcpu=cortex-a15 -mfpu=neon-vfpv4`) and refuses to start on other CPUs. Use the regular build everywhere else.
+- GitHub Actions builds it on every push (`Unreal-TegraK1-apk` artifact). CI builds are signed with the project release key and get a rising versionCode, so each one installs as an update over the previous one.
+- Switching from a copy signed with a different key (a debug build or an upstream release) needs one uninstall first. Uninstalling deletes `Android/data/com.ast.unreal`, so back up the `Unreal` folder or keep the game ZIP to import again.
 - SHIELD Controller: Start opens the menu, Back works like Select (Translator in game, back in menus), and the volume slider and NVIDIA button keep their system functions.
 - Device tuning notes for agents and reviewers are in [AGENTS.md](AGENTS.md); run `python3 tools/k1_lint.py --root .` before changing renderer or build code.
 
