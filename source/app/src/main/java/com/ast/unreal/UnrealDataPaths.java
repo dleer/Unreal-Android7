@@ -380,6 +380,7 @@ final class UnrealDataPaths {
             ensureConfigFile(systemDir, "User.ini", new String[] { "DefUser.ini", "DefaultUser.ini" },
                     "[DefaultPlayer]\nName=Player\nClass=UnrealShare.MaleOne\n\n[Engine.Input]\n");
             ensureConfigFile(systemDir, "Unreal.ini", new String[] { "Default.ini", "Unreal.ini.default" }, "");
+            patchAndroidEngineDriversV232(systemDir); // UNREAL_ANDROID_ENGINE_DRIVERS_V232
             ensureAndroidControllerDirectPatch(systemDir);
             applyOuyaResolutionDefaultOnceV212(systemDir); // UNREAL_ANDROID_OUYA_960_DEFAULT_V212
             disableStaleHrtfOnceV222(systemDir); // UNREAL_ANDROID_HRTF_MIGRATION_V222
@@ -474,6 +475,58 @@ final class UnrealDataPaths {
             writeUtf8(marker, "UNREAL_ANDROID_HRTF_MIGRATION_V222\n");
         } catch (Throwable t) {
             Log.w(TAG_CONFIG, "Could not migrate UseHRTF: " + t);
+        }
+    }
+
+    // UNREAL_ANDROID_ENGINE_DRIVERS_V232
+    // An imported Windows install brings its own Unreal.ini/Default.ini, and the default
+    // configs are only installed when those files are missing. Their [Engine.Engine] driver
+    // lines name Windows-only packages (Galaxy, WinDrv, GlideDrv, D3DDrv, SoftDrv, ...);
+    // the engine then stops with "Can't find file for package 'Galaxy'". Point each driver
+    // line at the package this build provides, but only when it names a package that is
+    // not built for Android, so any valid choice is left alone.
+    private static final String[][] ANDROID_ENGINE_DRIVERS_V232 = {
+            // key, Android default, packages built for Android (comma separated)
+            { "GameRenderDevice", "NOpenGLESDrv.NOpenGLESRenderDevice", "NOpenGLESDrv" },
+            { "WindowedRenderDevice", "NOpenGLESDrv.NOpenGLESRenderDevice", "NOpenGLESDrv" },
+            { "RenderDevice", "NOpenGLESDrv.NOpenGLESRenderDevice", "NOpenGLESDrv" },
+            { "AudioDevice", "NOpenALDrv.NOpenALAudioSubsystem", "NOpenALDrv,SoundDrv" },
+            { "ViewportManager", "NSDLDrv.NSDLClient", "NSDLDrv" },
+            { "Render", "Render.Render", "Render,NOpenGLESDrv" },
+    };
+
+    private static void patchAndroidEngineDriversV232(File systemDir) {
+        if (systemDir == null) return;
+        for (String name : new String[] { "Unreal.ini", "Default.ini" }) {
+            File file = new File(systemDir, name);
+            if (!file.isFile()) continue;
+            try {
+                String text = readUtf8(file);
+                String patched = text;
+                for (String[] driver : ANDROID_ENGINE_DRIVERS_V232) {
+                    String current = getIniValue(patched, "Engine.Engine", driver[0]);
+                    if (current == null || current.length() == 0) {
+                        // Only the keys the engine needs are added; optional ones stay absent.
+                        if ("GameRenderDevice".equals(driver[0]) || "AudioDevice".equals(driver[0])
+                                || "ViewportManager".equals(driver[0]))
+                            patched = setIniValue(patched, "Engine.Engine", driver[0], driver[1]);
+                        continue;
+                    }
+                    int dot = current.indexOf('.');
+                    String pkg = dot > 0 ? current.substring(0, dot) : current;
+                    boolean available = false;
+                    for (String ok : driver[2].split(",")) {
+                        if (ok.equalsIgnoreCase(pkg)) { available = true; break; }
+                    }
+                    if (!available) {
+                        patched = setIniValue(patched, "Engine.Engine", driver[0], driver[1]);
+                        Log.i(TAG_CONFIG, "Replaced " + driver[0] + "=" + current + " with " + driver[1] + " in " + file.getAbsolutePath());
+                    }
+                }
+                if (!patched.equals(text)) writeUtf8(file, patched);
+            } catch (IOException ex) {
+                Log.w(TAG_CONFIG, "Could not patch engine drivers in " + file.getAbsolutePath() + ": " + ex);
+            }
         }
     }
 
