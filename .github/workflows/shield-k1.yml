@@ -49,12 +49,17 @@ jobs:
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
 
       # The repository has no gradle-wrapper.jar, so install the wrapper's Gradle version.
+      # Validate every gradle-wrapper.jar in the repo. The one allowed checksum is the
+      # unused sample jar shipped inside SDL2's android-project
+      # (thirdparty/SDL2/android-project/gradle/wrapper); this build never executes it.
+      - uses: gradle/actions/wrapper-validation@v4
+        with:
+          allow-checksums: 2c23278a62dc9f96ab11bee897d9f53e6479d6419135e4560ce822a6431df5e5
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-          # Unused sample wrapper jar shipped inside SDL2's android-project
-          # (thirdparty/SDL2/android-project/gradle/wrapper). Not executed by this build.
-          allow-checksums: 2c23278a62dc9f96ab11bee897d9f53e6479d6419135e4560ce822a6431df5e5
+          validate-wrappers: false # done by the wrapper-validation step above
 
       - name: Build shieldK1Release
         run: gradle --no-daemon --stacktrace :app:assembleShieldK1Release
