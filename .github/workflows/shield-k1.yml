@@ -86,7 +86,12 @@ jobs:
           fi
           find app/.cxx -path '*armeabi-v7a*' -name 'configure_stdout.txt' -exec grep -iE 'not prepared|stub|OUYA/API16' {} \; 2>/dev/null | head -5 || true
           echo "::endgroup::"
-          "$OBJDUMP" -d "$LIB" > libUnreal.dis
+          BIN="$(dirname "$OBJDUMP")"
+          echo "::group::ELF ARM attributes"; "$BIN/llvm-readelf" --arch-specific "$LIB" | grep -E "CPU_|ARM_ISA|THUMB_ISA|FP_arch|Advanced_SIMD|DIV_use" || true; echo "::endgroup::"
+          "$OBJDUMP" -d "$LIB" > libUnreal.default.dis
+          echo "default decode: sdiv/udiv=$(grep -cE '\s(s|u)div' libUnreal.default.dis || true) vfma/vfms=$(grep -cE '\svfm[as]' libUnreal.default.dis || true) unknown=$(grep -c '<unknown>' libUnreal.default.dis || true)"
+          # Decode as Cortex-A15 so SDIV/UDIV and VFMA are known whatever the ELF attributes say.
+          "$OBJDUMP" -d --mcpu=cortex-a15 "$LIB" > libUnreal.dis
           SDIV=$(grep -cE '\s(s|u)div' libUnreal.dis || true)
           VFMA=$(grep -cE '\svfm[as]' libUnreal.dis || true)
           echo "sdiv/udiv: $SDIV  vfma/vfms: $VFMA"
