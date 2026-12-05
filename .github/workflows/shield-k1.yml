@@ -34,6 +34,9 @@ jobs:
     defaults:
       run:
         working-directory: source
+    env:
+      # Secrets are not available to pull requests from forks; those builds fall back to the debug key.
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -61,8 +64,49 @@ jobs:
           gradle-version: "8.13"
           validate-wrappers: false # done by the wrapper-validation step above
 
+      - name: Decode signing keystore
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          KS="$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
+          if [ -z "$KEY_ALIAS" ]; then
+            # No ANDROID_KEY_ALIAS secret: use the keystore's first private-key entry.
+            KEY_ALIAS=$(keytool -list -keystore "$KS" -storepass "$STORE_PASS" 2>/dev/null \
+              | grep -i 'PrivateKeyEntry' | head -n 1 | cut -d, -f1)
+          fi
+          if [ -z "$KEY_ALIAS" ]; then
+            echo "::error title=Signing keystore::Could not read a private key from the keystore. Check ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+          echo "Signing with key alias: $KEY_ALIAS"
+          echo "ANDROID_KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+
       - name: Build shieldK1Release
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon --stacktrace :app:assembleShieldK1Release
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner | sort -V | tail -n 1)
+          APK=$(ls app/build/outputs/apk/shieldK1/release/*.apk | head -n 1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apksigner.txt
+          DN=$(grep -m1 'certificate DN' apksigner.txt | sed 's/.*certificate DN: //')
+          SHA=$(grep -m1 'certificate SHA-256 digest' apksigner.txt | sed 's/.*digest: //')
+          { echo "### APK signature"; echo "- \`$(basename "$APK")\`"; echo "- Signer: $DN"; echo "- SHA-256: \`$SHA\`"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$HAS_KEYSTORE" = "true" ] && echo "$DN" | grep -q 'CN=Android Debug'; then
+            echo "::error title=APK signature::Signing secrets are set but the APK is signed with the debug certificate."
+            exit 1
+          fi
+          if [ "$HAS_KEYSTORE" != "true" ]; then
+            echo "::warning title=APK signature::No signing secrets available; APK is signed with the debug certificate."
+          fi
 
       - name: Check K1 instructions in libUnreal.so
         # AGENTS.md section 4 "Build": check the disassembly for vfma and sdiv.
@@ -107,3 +151,7 @@ jobs:
           name: unreal-shieldK1-release-apk
           path: source/app/build/outputs/apk/shieldK1/release/*.apk
           if-no-files-found: error
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"

@@ -847,6 +847,23 @@ android {
         buildConfig = true
     }
 
+    // UNREAL_ANDROID_CI_RELEASE_SIGNING_V232
+    // GitHub Actions decodes the ANDROID_KEYSTORE_BASE64 secret to a file and passes its
+    // path in ANDROID_KEYSTORE_FILE. Without it (local builds, fork PRs) release builds keep
+    // the Android Studio debug certificate below.
+    val ciKeystorePath = System.getenv("ANDROID_KEYSTORE_FILE")?.takeIf { it.isNotBlank() && file(it).isFile }
+    if (ciKeystorePath != null) {
+        signingConfigs {
+            create("ciRelease") {
+                storeFile = file(ciKeystorePath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")?.takeIf { it.isNotEmpty() }
+                    ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         getByName("debug") {
             // Android Studio green Play button: use the ordinary runnable debug build by default.
@@ -859,7 +876,9 @@ android {
         getByName("release") {
             // Keep every locally produced APK/AAB on the same long-standing
             // Android Studio debug certificate. No custom keystore/passwords required.
-            signingConfig = signingConfigs.getByName("debug")
+            // CI with the signing secrets uses the release key instead (V232 above).
+            signingConfig = if (ciKeystorePath != null) signingConfigs.getByName("ciRelease")
+                            else signingConfigs.getByName("debug")
         }
 
         create("android8SignedDebug") {
