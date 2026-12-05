@@ -177,12 +177,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           NOTES="../docs/releases/$GITHUB_REF_NAME.md"
-          if [ -f "$NOTES" ]; then NOTES_ARGS=(--notes-file "$NOTES"); else NOTES_ARGS=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" dist/*.apk \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Unreal Android ${GITHUB_REF_NAME#v}" \
-            --verify-tag \
-            "${NOTES_ARGS[@]}"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # Release already created on GitHub (e.g. "Draft a new release" in the web UI,
+            # which also creates the tag): attach the APKs, and the notes if it has none.
+            gh release upload "$GITHUB_REF_NAME" dist/*.apk --repo "$GITHUB_REPOSITORY" --clobber
+            BODY=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
+            if [ -z "$BODY" ] && [ -f "$NOTES" ]; then
+              gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file "$NOTES"
+            fi
+          else
+            if [ -f "$NOTES" ]; then NOTES_ARGS=(--notes-file "$NOTES"); else NOTES_ARGS=(--generate-notes); fi
+            gh release create "$GITHUB_REF_NAME" dist/*.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Unreal Android ${GITHUB_REF_NAME#v}" \
+              --verify-tag \
+              "${NOTES_ARGS[@]}"
+          fi
           echo "Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove keystore
