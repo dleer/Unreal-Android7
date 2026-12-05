@@ -824,6 +824,7 @@ val prepareSources = tasks.register("prepareSources") {
         requirePatched(ue1Dir.asFile.resolve("Source/NSDLDrv/Src/NSDLViewport.cpp"), "UNREAL_ANDROID_MOUSELOOK_SLOWER")
         requirePatched(ue1Dir.asFile.resolve("Source/NSDLDrv/Src/NSDLViewport.cpp"), "UNREAL_ANDROID_MOUSELOOK_AXIS_DEADZONE")
         requirePatched(ue1Dir.asFile.resolve("Source/Engine/Src/UnCon.cpp"), "UNREAL_ANDROID_MENU_VERSION_ABI_V4")
+        requirePatched(ue1Dir.asFile.resolve("Source/NSDLDrv/Src/NSDLViewport.cpp"), "UNREAL_ANDROID_SHIELD_BACK_V232")
         projectDir.resolve(".cxx").deleteRecursively()
         layout.buildDirectory.dir("intermediates/cxx").get().asFile.deleteRecursively()
     }
@@ -888,9 +889,9 @@ android {
         versionCode = 15
         versionName = androidVersionName
 
-        ndk {
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
-        }
+        // ABI filters are set per flavor: Gradle merges a flavor's abiFilters with
+        // defaultConfig's, and the shieldK1 flavor must stay armeabi-v7a only.
+        buildConfigField("boolean", "UNREAL_K1_TUNED", "false") // UNREAL_ANDROID_SHIELD_K1_FLAVOR_V232
 
         externalNativeBuild {
             cmake {
@@ -917,9 +918,40 @@ android {
             targetSdk = 36
             versionCode = 15
             versionName = androidVersionName
+            ndk {
+                abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+            }
             externalNativeBuild {
                 cmake {
                     arguments += listOf("-DUNREAL_ANDROID_API16_COMPAT=ON", "-DUNREAL_ANDROID_AUTOMOTIVE=OFF", "-DUNREAL_ANDROID_API16_NATIVE_OPT=$api16NativeOpt")
+                }
+            }
+        }
+        create("shieldK1") {
+            // UNREAL_ANDROID_SHIELD_K1_FLAVOR_V232
+            // NVIDIA SHIELD Tablet / Tablet K1 (Cortex-A15 Tegra K1) on Android 7.0.
+            // Same proven native path as the normal flavor (API16 compat: OpenSL ES audio,
+            // no HIDAPI, native controller backend), compiled for the K1 CPU as AGENTS.md
+            // section 4 "Build" recommends: -mcpu=cortex-a15 enables SDIV/UDIV and
+            // -mfpu=neon-vfpv4 enables VFMA. That code faults on CPUs without VFPv4/IDIV,
+            // so this is a separate APK and MainActivity refuses to start on such CPUs.
+            // Same applicationId as normal: it replaces that install and keeps its data.
+            dimension = "platform"
+            applicationId = "com.ast.unreal"
+            minSdk = 24
+            targetSdk = 36
+            versionCode = 15
+            versionName = androidVersionName
+            versionNameSuffix = "-ShieldK1"
+            buildConfigField("boolean", "UNREAL_K1_TUNED", "true")
+            ndk {
+                abiFilters += listOf("armeabi-v7a")
+            }
+            externalNativeBuild {
+                cmake {
+                    arguments += listOf("-DUNREAL_ANDROID_API16_COMPAT=ON", "-DUNREAL_ANDROID_AUTOMOTIVE=OFF", "-DUNREAL_ANDROID_API16_NATIVE_OPT=$api16NativeOpt")
+                    cFlags += listOf("-mcpu=cortex-a15", "-mfpu=neon-vfpv4", "-mfloat-abi=softfp")
+                    cppFlags += listOf("-mcpu=cortex-a15", "-mfpu=neon-vfpv4", "-mfloat-abi=softfp")
                 }
             }
         }
@@ -931,6 +963,9 @@ android {
             targetSdk = 36
             versionCode = 15
             versionName = androidVersionName
+            ndk {
+                abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+            }
             externalNativeBuild {
                 cmake {
                     arguments += listOf("-DUNREAL_ANDROID_API16_COMPAT=OFF", "-DUNREAL_ANDROID_AUTOMOTIVE=ON")
@@ -955,6 +990,11 @@ android {
                 "src/main/cpp/thirdparty/SDL2/android-project/app/src/main/java"
             )
             assets.srcDir("src/main/assets")
+        }
+        getByName("shieldK1") {
+            // UNREAL_ANDROID_SHIELD_K1_FLAVOR_V232: same launcher entry, icons and themes as normal.
+            manifest.srcFile("src/normal/AndroidManifest.xml")
+            res.srcDirs("src/normal/res")
         }
     }
 
@@ -983,6 +1023,15 @@ androidComponents {
         selector()
             .withBuildType("debug")
             .withFlavor("platform", "automotive")
+    ) { variantBuilder ->
+        variantBuilder.enable = false
+    }
+    // UNREAL_ANDROID_SHIELD_K1_FLAVOR_V232: same reason; build shieldK1Release or
+    // shieldK1Android8SignedDebug (debuggable) for the tablet.
+    beforeVariants(
+        selector()
+            .withBuildType("debug")
+            .withFlavor("platform", "shieldK1")
     ) { variantBuilder ->
         variantBuilder.enable = false
     }

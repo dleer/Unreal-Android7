@@ -343,8 +343,38 @@ public class UnrealSDLActivity extends SDLActivity implements InputManager.Input
         return false;
     }
 
+    // UNREAL_ANDROID_SHIELD_SYSTEM_KEYS_V232
+    // Android sends every key of a gamepad device with the gamepad source, including the
+    // NVIDIA SHIELD Controller's volume slider and NVIDIA (voice search) button. Routed into
+    // the native controller backend they were consumed and mapped to nothing, so volume could
+    // not be changed in game. Leave these system keys to SDL/Android.
+    private static boolean isSystemKeyV232(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_VOLUME_UP:
+            case KeyEvent.KEYCODE_VOLUME_DOWN:
+            case KeyEvent.KEYCODE_VOLUME_MUTE:
+            case KeyEvent.KEYCODE_MUTE:
+            case KeyEvent.KEYCODE_HOME:
+            case KeyEvent.KEYCODE_SEARCH:
+            case KeyEvent.KEYCODE_POWER:
+            case KeyEvent.KEYCODE_CAMERA:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_STOP:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+            case 219: // KEYCODE_ASSIST (API 16 constant value, kept numeric)
+            case 231: // KEYCODE_VOICE_ASSIST (API 21)
+                return true;
+            default:
+                return false;
+        }
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event != null && isSystemKeyV232(event.getKeyCode())) return super.dispatchKeyEvent(event);
         if (handleControllerGameplayToggleChordV22(event)) return true;
         if (event != null && isMenuStartKeyV124(event.getKeyCode())) {
             // UNREAL_ANDROID_START_MENU_TAP_V124:

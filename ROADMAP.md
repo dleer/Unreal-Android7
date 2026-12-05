@@ -11,6 +11,8 @@
 - [x] ZIP / folder game data import
 - [x] Android SAF storage support
 - [x] Windows cross-platform build
+- [x] NVIDIA SHIELD Tablet (Tegra K1, Android 7.0) tuned build
+- [ ] SHIELD Tablet on-device verification (controller, frame time, `sdiv`/`vfma` in libUnreal.so)
 
 ## Graphics & Rendering
 
@@ -27,6 +29,7 @@
 - [x] Customizable controls
 - [x] Fix Controller recognition issues
 - [x] Touchscreen overlay
+- [x] NVIDIA SHIELD Controller: Back button and system keys (volume, NVIDIA button)
 
 ## Not planned / not in the scope of this project
 

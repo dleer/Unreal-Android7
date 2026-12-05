@@ -58,6 +58,11 @@ public class MainActivity extends Activity {
         hideSystemUi();
         sCurrentInstance = new WeakReference<>(this);
 
+        if (BuildConfig.UNREAL_K1_TUNED && !cpuSupportsK1BuildV232()) {
+            showUnsupportedCpuScreenV232();
+            return;
+        }
+
         if (resumeImportState()) return;
 
         if (needsLegacyStoragePermission()) {
@@ -218,6 +223,49 @@ public class MainActivity extends Activity {
 
     private String t(String de, String en) {
         return isGermanUi() ? de : en;
+    }
+
+    // UNREAL_ANDROID_SHIELD_K1_CPU_GUARD_V232
+    // The shieldK1 flavor is compiled with -mcpu=cortex-a15 -mfpu=neon-vfpv4, which emits
+    // VFMA and SDIV/UDIV. On a CPU without VFPv4 or IDIV those fault with SIGILL inside the
+    // engine, so refuse to start and point to the normal build instead.
+    private static boolean cpuSupportsK1BuildV232() {
+        java.io.BufferedReader br = null;
+        try {
+            br = new java.io.BufferedReader(new java.io.FileReader("/proc/cpuinfo"));
+            String line;
+            while ((line = br.readLine()) != null) {
+                String lower = line.toLowerCase(Locale.US);
+                if (!lower.startsWith("features")) continue;
+                String flags = " " + lower.substring(lower.indexOf(':') + 1).trim() + " ";
+                return flags.contains(" vfpv4 ") && flags.contains(" neon ") && flags.contains(" idiva ");
+            }
+        } catch (Throwable t) {
+            android.util.Log.w(UnrealDataPaths.TAG_STARTUP, "could not read /proc/cpuinfo; assuming K1 build is supported", t);
+            return true;
+        } finally {
+            if (br != null) {
+                try { br.close(); } catch (Throwable ignored) {}
+            }
+        }
+        // No Features line at all: do not block on an unknown format.
+        return true;
+    }
+
+    private void showUnsupportedCpuScreenV232() {
+        android.util.Log.e(UnrealDataPaths.TAG_STARTUP, "shieldK1 build started on a CPU without NEON/VFPv4/IDIV");
+        TextView msg = new TextView(this);
+        msg.setText(t(
+                "Diese Version ist nur für das NVIDIA SHIELD Tablet (Tegra K1) gebaut.\n\n" +
+                "Dieser Prozessor unterstützt die benötigten Befehle (VFPv4/IDIV) nicht. " +
+                "Bitte installiere stattdessen die normale Android-Version.",
+                "This build is made only for the NVIDIA SHIELD Tablet (Tegra K1).\n\n" +
+                "This processor lacks the instructions it needs (VFPv4/IDIV). " +
+                "Please install the regular Android build instead."));
+        msg.setTextSize(18);
+        msg.setGravity(Gravity.CENTER);
+        msg.setPadding(48, 36, 48, 36);
+        setContentView(msg);
     }
 
     private void showMissingDataScreen() {

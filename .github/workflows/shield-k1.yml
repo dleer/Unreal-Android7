@@ -1,0 +1,81 @@
+name: SHIELD Tablet (K1) build
+
+on:
+  push:
+    branches: [main, "shield-**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: shield-k1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  k1-lint:
+    # AGENTS.md section 1: run the K1 static rules on the changed files.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - name: List changed files
+        run: |
+          git fetch --no-tags --depth=50 origin main || true
+          base=$(git merge-base origin/main HEAD 2>/dev/null || true)
+          if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then base=HEAD~1; fi
+          git diff --name-only "$base" HEAD > changed.txt || true
+          echo "Changed files:"; cat changed.txt
+      - name: Run k1_lint
+        run: python3 tools/k1_lint.py --root . --changed-files changed.txt --format github
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install NDK r23c and CMake 3.22.1
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;23.2.8568313" "cmake;3.22.1" "platforms;android-36" > /dev/null
+          # The committed local.properties points at a Windows SDK path.
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+
+      # The repository has no gradle-wrapper.jar, so install the wrapper's Gradle version.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Build shieldK1Release
+        run: gradle --no-daemon --stacktrace :app:assembleShieldK1Release
+
+      - name: Check K1 instructions in libUnreal.so
+        # AGENTS.md section 4 "Build": check the disassembly for vfma and sdiv.
+        run: |
+          OBJDUMP="$ANDROID_SDK_ROOT/ndk/23.2.8568313/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump"
+          LIB=$(find app/build -path '*hieldK1*' -path '*armeabi-v7a*' -name libUnreal.so | head -n 1)
+          echo "Library: $LIB"
+          test -n "$LIB"
+          "$OBJDUMP" -d "$LIB" > libUnreal.dis
+          SDIV=$(grep -cE '\s(s|u)div' libUnreal.dis || true)
+          VFMA=$(grep -cE '\svfm[as]' libUnreal.dis || true)
+          echo "sdiv/udiv: $SDIV  vfma/vfms: $VFMA"
+          echo "### K1 instruction check" >> "$GITHUB_STEP_SUMMARY"
+          echo "sdiv/udiv: $SDIV, vfma/vfms: $VFMA in \`$(basename "$LIB")\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SDIV" -eq 0 ] || [ "$VFMA" -eq 0 ]; then
+            echo "::error title=K1 flags not applied::libUnreal.so has no sdiv or no vfma; -mcpu=cortex-a15 -mfpu=neon-vfpv4 did not take effect."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unreal-shieldK1-release-apk
+          path: source/app/build/outputs/apk/shieldK1/release/*.apk
+          if-no-files-found: error

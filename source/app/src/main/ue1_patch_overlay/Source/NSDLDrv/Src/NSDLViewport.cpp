@@ -399,6 +399,11 @@ static BYTE UE1AndroidNativeKeyCodeToUE1Key( INT KeyCode, INT ScanCode, UBOOL bI
 		case 82:  return IK_Escape; // KEYCODE_MENU / OUYA center button - UNREAL_ANDROID_CONTROLLER_DIRECT_V122
 		case 108: return IK_Escape; // START keeps current Android menu behaviour
 		case 109: return bIsInUI ? IK_Escape : IK_Joy5; // SELECT / BACK
+		// UNREAL_ANDROID_SHIELD_BACK_V232: the NVIDIA SHIELD Controller (and other
+		// Android-TV style pads) has no SELECT; its Back button sends KEYCODE_BACK from
+		// the gamepad device. Java routes it here, so treat it like SELECT instead of
+		// swallowing it as IK_None.
+		case 4:   return bIsInUI ? IK_Escape : IK_Joy5; // KEYCODE_BACK from a controller
 		case 110: return IK_Escape; // BUTTON_MODE / Android-TV system button - UNREAL_ANDROID_CONTROLLER_DIRECT_V122
 		case 19:  return bIsInUI ? IK_Up    : IK_JoyPovUp;
 		case 20:  return bIsInUI ? IK_Down  : IK_JoyPovDown;

@@ -62,6 +62,7 @@
 ## ▣ Requirements
 
 - Android 8.0 or newer for the regular Android build.
+- NVIDIA SHIELD Tablet / Tablet K1 on Android 7.0: use the `shieldK1` build (see below).
 - Chromebook with at least 4GB RAM and a powerful CPU (eg. MediaTek Kompano 520)
 - OpenGL ES 2.0 capable GPU.
 - A compatible device.
@@ -85,6 +86,17 @@ Unreal/
 ├── Shared/
 └── Music/
 ```
+
+---
+
+## ▣ NVIDIA SHIELD Tablet (Android 7.0)
+
+A separate `shieldK1` build targets the SHIELD Tablet and Tablet K1 (Tegra K1, 32-bit) on Android 7.0, played with the SHIELD Controller.
+
+- Build it with `gradlew :app:assembleShieldK1Release` (or `assembleShieldK1Android8SignedDebug` for a debuggable APK). It installs as `com.ast.unreal`, replacing the regular build and keeping its game data.
+- It is compiled for the Cortex-A15 (`-mcpu=cortex-a15 -mfpu=neon-vfpv4`) and refuses to start on other CPUs. Use the regular build everywhere else.
+- SHIELD Controller: Start opens the menu, Back works like Select (Translator in game, back in menus), and the volume slider and NVIDIA button keep their system functions.
+- Device tuning notes for agents and reviewers are in [AGENTS.md](AGENTS.md); run `python3 tools/k1_lint.py --root .` before changing renderer or build code.
 
 ---
 
