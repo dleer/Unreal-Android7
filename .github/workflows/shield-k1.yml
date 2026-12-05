@@ -71,6 +71,19 @@ jobs:
           LIB=$(find app/build -path '*hieldK1*' -path '*armeabi-v7a*' -name libUnreal.so | head -n 1)
           echo "Library: $LIB"
           test -n "$LIB"
+          echo "::group::Diagnostics"
+          find app/build app/.cxx -name 'libUnreal.so' -path '*armeabi-v7a*' -exec ls -l {} \; 2>/dev/null || true
+          CC_JSON=$(find app/.cxx -path '*armeabi-v7a*' -name compile_commands.json 2>/dev/null | head -n 1)
+          echo "compile_commands.json: $CC_JSON"
+          if [ -n "$CC_JSON" ]; then
+            echo "entries: $(grep -c '"file"' "$CC_JSON")"
+            echo "with -mcpu=cortex-a15: $(grep -c 'mcpu=cortex-a15' "$CC_JSON")"
+            echo "with -mfpu=neon-vfpv4: $(grep -c 'mfpu=neon-vfpv4' "$CC_JSON")"
+            echo "sync_stub entries: $(grep -c 'sync_stub' "$CC_JSON")"
+            echo "sample UnScript.cpp command:"; grep -m1 -A0 '"command".*UnScript.cpp' "$CC_JSON" | cut -c1-1500 || true
+          fi
+          find app/.cxx -path '*armeabi-v7a*' -name 'configure_stdout.txt' -exec grep -iE 'not prepared|stub|OUYA/API16' {} \; 2>/dev/null | head -5 || true
+          echo "::endgroup::"
           "$OBJDUMP" -d "$LIB" > libUnreal.dis
           SDIV=$(grep -cE '\s(s|u)div' libUnreal.dis || true)
           VFMA=$(grep -cE '\svfm[as]' libUnreal.dis || true)
