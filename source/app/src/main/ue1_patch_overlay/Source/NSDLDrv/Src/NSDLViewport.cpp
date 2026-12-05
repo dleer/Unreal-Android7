@@ -1894,7 +1894,7 @@ static UBOOL UE1AndroidHandleMasterVolumeMenuInputV232( UNSDLViewport* Viewport,
 	// the live OpenAL subsystem (PostEditChange sets the listener gain) and the ini.
 	char Cmd[96];
 	appSprintf( Cmd, "set ini:Engine.Engine.AudioDevice MasterVolume %i", NewVolume );
-	Viewport->Exec( Cmd );
+	Viewport->Exec( Cmd, Viewport );
 
 	char Value[16];
 	appSprintf( Value, "%i", NewVolume );
