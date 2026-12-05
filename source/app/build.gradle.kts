@@ -935,6 +935,8 @@ android {
             // section 4 "Build" recommends: -mcpu=cortex-a15 enables SDIV/UDIV and
             // -mfpu=neon-vfpv4 enables VFMA. That code faults on CPUs without VFPv4/IDIV,
             // so this is a separate APK and MainActivity refuses to start on such CPUs.
+            // -ffp-contract=on lets NDK r23's clang 12 fuse a*b+c within one expression
+            // into VFMA (clang 14+ does this by default; clang 12 did not).
             // Same applicationId as normal: it replaces that install and keeps its data.
             dimension = "platform"
             applicationId = "com.ast.unreal"
@@ -950,8 +952,8 @@ android {
             externalNativeBuild {
                 cmake {
                     arguments += listOf("-DUNREAL_ANDROID_API16_COMPAT=ON", "-DUNREAL_ANDROID_AUTOMOTIVE=OFF", "-DUNREAL_ANDROID_API16_NATIVE_OPT=$api16NativeOpt")
-                    cFlags += listOf("-mcpu=cortex-a15", "-mfpu=neon-vfpv4", "-mfloat-abi=softfp")
-                    cppFlags += listOf("-mcpu=cortex-a15", "-mfpu=neon-vfpv4", "-mfloat-abi=softfp")
+                    cFlags += listOf("-mcpu=cortex-a15", "-mfpu=neon-vfpv4", "-mfloat-abi=softfp", "-ffp-contract=on")
+                    cppFlags += listOf("-mcpu=cortex-a15", "-mfpu=neon-vfpv4", "-mfloat-abi=softfp", "-ffp-contract=on")
                 }
             }
         }

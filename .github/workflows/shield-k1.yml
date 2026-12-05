@@ -68,7 +68,9 @@ jobs:
         # AGENTS.md section 4 "Build": check the disassembly for vfma and sdiv.
         run: |
           OBJDUMP="$ANDROID_SDK_ROOT/ndk/23.2.8568313/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump"
-          LIB=$(find app/build -path '*hieldK1*' -path '*armeabi-v7a*' -name libUnreal.so | head -n 1)
+          # Use the unstripped library: stripping drops the ARM/Thumb mapping symbols, and
+          # without them llvm-objdump decodes Thumb code as ARM and finds no sdiv/vfma.
+          LIB=$(find app/build/intermediates/cxx -path '*/obj/armeabi-v7a/*' -name libUnreal.so | head -n 1)
           echo "Library: $LIB"
           test -n "$LIB"
           echo "::group::Diagnostics"
