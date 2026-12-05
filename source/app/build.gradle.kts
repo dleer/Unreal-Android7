@@ -827,6 +827,7 @@ val prepareSources = tasks.register("prepareSources") {
         requirePatched(ue1Dir.asFile.resolve("Source/NSDLDrv/Src/NSDLViewport.cpp"), "UNREAL_ANDROID_MOUSELOOK_AXIS_DEADZONE")
         requirePatched(ue1Dir.asFile.resolve("Source/Engine/Src/UnCon.cpp"), "UNREAL_ANDROID_MENU_VERSION_ABI_V4")
         requirePatched(ue1Dir.asFile.resolve("Source/NSDLDrv/Src/NSDLViewport.cpp"), "UNREAL_ANDROID_SHIELD_BACK_V232")
+        requirePatched(ue1Dir.asFile.resolve("Source/NOpenALDrv/NOpenALDrv.cpp"), "UNREAL_ANDROID_MASTER_VOLUME_ZERO_V232")
         projectDir.resolve(".cxx").deleteRecursively()
         layout.buildDirectory.dir("intermediates/cxx").get().asFile.deleteRecursively()
     }

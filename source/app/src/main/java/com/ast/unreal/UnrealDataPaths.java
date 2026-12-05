@@ -381,6 +381,7 @@ final class UnrealDataPaths {
                     "[DefaultPlayer]\nName=Player\nClass=UnrealShare.MaleOne\n\n[Engine.Input]\n");
             ensureConfigFile(systemDir, "Unreal.ini", new String[] { "Default.ini", "Unreal.ini.default" }, "");
             patchAndroidEngineDriversV232(systemDir); // UNREAL_ANDROID_ENGINE_DRIVERS_V232
+            ensureOpenAlConfigDefaultsV232(systemDir); // UNREAL_ANDROID_OPENAL_CONFIG_DEFAULTS_V232
             ensureAndroidControllerDirectPatch(systemDir);
             applyOuyaResolutionDefaultOnceV212(systemDir); // UNREAL_ANDROID_OUYA_960_DEFAULT_V212
             disableStaleHrtfOnceV222(systemDir); // UNREAL_ANDROID_HRTF_MIGRATION_V222
@@ -527,6 +528,75 @@ final class UnrealDataPaths {
             } catch (IOException ex) {
                 Log.w(TAG_CONFIG, "Could not patch engine drivers in " + file.getAbsolutePath() + ": " + ex);
             }
+        }
+    }
+
+    // UNREAL_ANDROID_OPENAL_CONFIG_DEFAULTS_V232
+    // NOpenALDrv sets its defaults only on the live object (C++ constructor), not on the
+    // class defaults UE1 saves from. With an imported PC Unreal.ini there is no
+    // [NOpenALDrv.NOpenALAudioSubsystem] section, so the class defaults stay 0; the first
+    // volume change in the Audio menu then saved MasterVolume=0 (and other zeros) and the
+    // next start was silent. Always fill missing keys with the driver defaults, and repair
+    // zeros already written by that bug once. The game has no master-volume setting.
+    private static final String OPENAL_SECTION_V232 = "NOpenALDrv.NOpenALAudioSubsystem";
+    private static final String[][] OPENAL_DEFAULTS_V232 = {
+            { "OutputRate", "44100" },
+            { "MasterVolume", "255" },
+            { "SoundVolume", "127" },
+            { "MusicVolume", "63" },
+            { "AmbientFactor", "0.6" },
+            { "DopplerFactor", "0.01" },
+            { "UseReverb", "False" },
+            { "UseHRTF", "False" },
+            { "MusicInterpolation", "1" },
+    };
+
+    private static void ensureOpenAlConfigDefaultsV232(File systemDir) {
+        if (systemDir == null) return;
+        File marker = new File(systemDir, ".unreal-openal-zero-repair-v232");
+        boolean repairZeros = !marker.isFile();
+        for (String name : new String[] { "Unreal.ini", "Default.ini" }) {
+            File file = new File(systemDir, name);
+            if (!file.isFile()) continue;
+            try {
+                String text = readUtf8(file);
+                String patched = text;
+                for (String[] kv : OPENAL_DEFAULTS_V232) {
+                    patched = setIniValueIfMissing(patched, OPENAL_SECTION_V232, kv[0], kv[1]);
+                }
+                if (repairZeros) {
+                    for (String key : new String[] { "MasterVolume", "OutputRate", "AmbientFactor" }) {
+                        String current = getIniValue(patched, OPENAL_SECTION_V232, key);
+                        if (current != null && isZeroV232(current)) {
+                            for (String[] kv : OPENAL_DEFAULTS_V232) {
+                                if (kv[0].equals(key)) patched = setIniValue(patched, OPENAL_SECTION_V232, key, kv[1]);
+                            }
+                            Log.i(TAG_CONFIG, "Repaired " + key + "=" + current + " in " + file.getAbsolutePath());
+                        }
+                    }
+                }
+                if (!patched.equals(text)) {
+                    writeUtf8(file, patched);
+                    Log.i(TAG_CONFIG, "OpenAL config defaults ensured: " + file.getAbsolutePath());
+                }
+            } catch (IOException ex) {
+                Log.w(TAG_CONFIG, "Could not ensure OpenAL defaults in " + file.getAbsolutePath() + ": " + ex);
+            }
+        }
+        if (repairZeros) {
+            try {
+                writeUtf8(marker, "UNREAL_ANDROID_OPENAL_CONFIG_DEFAULTS_V232\n");
+            } catch (IOException ex) {
+                Log.w(TAG_CONFIG, "Could not write OpenAL repair marker: " + ex);
+            }
+        }
+    }
+
+    private static boolean isZeroV232(String value) {
+        try {
+            return Double.parseDouble(value.trim()) == 0.0;
+        } catch (NumberFormatException ex) {
+            return false;
         }
     }
 

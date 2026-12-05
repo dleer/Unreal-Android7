@@ -92,6 +92,16 @@ UBOOL UNOpenALAudioSubsystem::Init()
 
 	if( OutputRate <= 0 )
 		OutputRate = DEFAULT_OUTPUT_RATE;
+#if defined(PLATFORM_ANDROID) || defined(UNREAL_ANDROID) || defined(__ANDROID__)
+	// UNREAL_ANDROID_MASTER_VOLUME_ZERO_V232: there is no master-volume setting in the
+	// game, so 0 only comes from class defaults saved without the constructor values
+	// (imported PC Unreal.ini). Treat it as full volume instead of muting everything.
+	if( MasterVolume == 0 )
+	{
+		debugf( NAME_Warning, "OpenAL: MasterVolume=0 in config, using 255" );
+		MasterVolume = 255;
+	}
+#endif
 	
 	if( DopplerFactor < 0.f )
 		DopplerFactor = 0.f;
