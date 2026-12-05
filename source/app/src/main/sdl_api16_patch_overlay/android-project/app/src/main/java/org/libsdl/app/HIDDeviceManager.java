@@ -40,7 +40,19 @@ public class HIDDeviceManager {
             return null;
         }
         if (sManagerRefCount == 0) {
-            sManager = new HIDDeviceManager(context);
+            // UNREAL_ANDROID_HIDAPI_ABSENT_GUARD_V232
+            // The API16-compatible armeabi-v7a native library (normal and shieldK1 flavors)
+            // is built with SDL_HIDAPI OFF, so the JNI entry points in hidapi/android/hid.cpp
+            // do not exist. On Android 4.3+ this used to abort SDLActivity.onCreate with
+            // UnsatisfiedLinkError (seen on the SHIELD Tablet K1, Android 7.0). Without HIDAPI,
+            // fall back to the SDL joystick path and Unreal's native controller backend.
+            try {
+                sManager = new HIDDeviceManager(context);
+            } catch (UnsatisfiedLinkError e) {
+                android.util.Log.i("SDL", "SDL HIDAPI not built into this native library; joystick/controller input remains active");
+                sManager = null;
+                return null;
+            }
         }
         ++sManagerRefCount;
         return sManager;
