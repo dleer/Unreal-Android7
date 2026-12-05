@@ -9,7 +9,7 @@ val ue1Version = "51b0ecdad7e2d026485d7ec7cd0b5a77bd1ff026"
 val sdl2Version = "2.32.10"
 val openAlSoftVersion = "1.24.3" // C++17: compatible with NDK r23/API16 and includes Android 16KB-page support
 val overlayRevision = "rev49-unified-normal-ouya-automotive-v1-signing-debugkey"
-val androidVersionName = "2.3.1"
+val androidVersionName = "2.3.2"
 
 // UNREAL_ANDROID_API16_NATIVE_OPT_V223: optimisation of the script VM / engine
 // event files on the OUYA/API16 armeabi-v7a build (fast, balanced or safe).
@@ -910,7 +910,7 @@ android {
         applicationId = "com.ast.unreal"
         minSdk = 16
         targetSdk = 36
-        versionCode = 15
+        versionCode = 16
         versionName = androidVersionName
 
         // ABI filters are set per flavor: Gradle merges a flavor's abiFilters with
@@ -940,7 +940,7 @@ android {
             applicationId = "com.ast.unreal"
             minSdk = 16
             targetSdk = 36
-            versionCode = 15
+            versionCode = 16
             versionName = androidVersionName
             ndk {
                 abiFilters += listOf("armeabi-v7a", "arm64-v8a")
@@ -968,9 +968,9 @@ android {
             targetSdk = 36
             // UNREAL_ANDROID_CI_VERSION_CODE_V232: CI passes a build number that rises on every
             // run, so each new APK installs as an update over the previous one (Android
-            // refuses a lower versionCode). Local builds keep 15.
+            // refuses a lower versionCode). Local builds use 16.
             val ciVersionCode = System.getenv("UNREAL_CI_VERSION_CODE")?.toIntOrNull()
-            versionCode = ciVersionCode ?: 15
+            versionCode = ciVersionCode ?: 16
             versionName = androidVersionName
             versionNameSuffix = "-TegraK1" + (ciVersionCode?.let { "+ci$it" } ?: "")
             buildConfigField("boolean", "UNREAL_K1_TUNED", "true")
@@ -991,7 +991,7 @@ android {
             // Google Play automatic protection requires minSdk 24 or newer.
             minSdk = 24
             targetSdk = 36
-            versionCode = 15
+            versionCode = 16
             versionName = androidVersionName
             ndk {
                 abiFilters += listOf("armeabi-v7a", "arm64-v8a")
