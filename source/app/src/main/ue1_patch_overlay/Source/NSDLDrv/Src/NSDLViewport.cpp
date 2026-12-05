@@ -1782,6 +1782,131 @@ static UBOOL UE1AndroidPatchVideoMenuCosmetics()
 	unguard;
 }
 
+// UNREAL_ANDROID_MASTER_VOLUME_MENU_V232
+// AUDIO/VIDEO: the stock 7th row "Sound Quality" (hidden on Android) becomes
+// "Master Volume". The compiled UnrealVideoMenu still draws High/Low for that row;
+// UCanvas::execDrawText swaps it for the volume percentage, and the row's
+// left/right/enter input is handled natively before the stock script sees it.
+static const char* GAndroidMasterVolumeLabelV232 = "Master Volume";
+static const char* GAndroidMasterVolumeHelpV232 = "Adjust the overall volume of sound and music using the left and right arrow keys.";
+static const INT GAndroidMasterVolumeStepV232 = 15; // 0..255 in 17 steps
+
+static const char* UE1AndroidMenuStringAtV232( UObject* Object, UProperty* Property, INT Index )
+{
+	if( !Object || !Property || Index < 0 || Index >= Property->ArrayDim )
+		return NULL;
+	const INT ElementSize = Property->GetElementSize();
+	if( ElementSize <= 1 )
+		return NULL;
+	return (const char*)((BYTE*)Object + Property->Offset + Index * ElementSize);
+}
+
+static UBOOL UE1AndroidVideoMenuRow7IsMasterVolumeSlotV232( const char* Text )
+{
+	return Text && ( appStrfind( Text, "Sound Quality" ) != NULL || !appStricmp( Text, GAndroidMasterVolumeLabelV232 ) );
+}
+
+static INT UE1AndroidGetMasterVolumeV232()
+{
+	char Value[32];
+	if( GConfigCache.GetString( "NOpenALDrv.NOpenALAudioSubsystem", "MasterVolume", Value, sizeof(Value) ) && Value[0] )
+	{
+		const INT Volume = appAtoi( Value );
+		// 0 is never a deliberate choice from the old configs (see NOpenALDrv).
+		return Volume <= 0 ? 255 : Clamp( Volume, 0, 255 );
+	}
+	return 255;
+}
+
+static void UE1AndroidPatchVideoMenuMasterVolumeOnObjectV232( UObject* Object, UProperty* MenuLengthProperty, UProperty* SelectionProperty, UProperty* MenuListProperty, UProperty* HelpMessageProperty )
+{
+	if( !Object )
+		return;
+	UE1AndroidSetIntPropertyValue( Object, MenuLengthProperty, 7 );
+	UE1AndroidClampMenuSelection( Object, SelectionProperty, 7 );
+	UE1AndroidSetFixedStringArrayElement( Object, MenuListProperty, 7, GAndroidMasterVolumeLabelV232 );
+	UE1AndroidSetFixedStringArrayElement( Object, HelpMessageProperty, 7, GAndroidMasterVolumeHelpV232 );
+}
+
+static INT UE1AndroidPatchVideoMenuMasterVolumeV232()
+{
+	guard(UE1AndroidPatchVideoMenuMasterVolumeV232);
+
+	UClass* MenuClass = ::FindObject<UClass>( ANY_PACKAGE, "UnrealVideoMenu" );
+	if( !MenuClass )
+		return 0;
+
+	UProperty* MenuLengthProperty = FindField<UProperty>( MenuClass, "MenuLength" );
+	UProperty* SelectionProperty   = FindField<UProperty>( MenuClass, "Selection" );
+	UProperty* MenuListProperty    = FindField<UProperty>( MenuClass, "MenuList" );
+	UProperty* HelpMessageProperty = FindField<UProperty>( MenuClass, "HelpMessage" );
+	if( !MenuLengthProperty || !MenuListProperty )
+		return 0;
+
+	// Only take over row 7 when it is the stock Sound Quality slot. A rebuilt or
+	// shifted package keeps the previous behaviour (rows 7+ hidden).
+	if( !UE1AndroidVideoMenuRow7IsMasterVolumeSlotV232( UE1AndroidMenuStringAtV232( MenuClass->GetDefaultObject(), MenuListProperty, 7 ) ) )
+		return UE1AndroidPatchMenuClassLengthAndTail( "UnrealVideoMenu", 6, 7 );
+
+	UE1AndroidPatchVideoMenuMasterVolumeOnObjectV232( MenuClass->GetDefaultObject(), MenuLengthProperty, SelectionProperty, MenuListProperty, HelpMessageProperty );
+	for( TObjectIterator<UObject> It; It; ++It )
+	{
+		if( It->IsA( MenuClass ) )
+			UE1AndroidPatchVideoMenuMasterVolumeOnObjectV232( *It, MenuLengthProperty, SelectionProperty, MenuListProperty, HelpMessageProperty );
+	}
+
+	debugf( NAME_Log, "Android runtime video menu: Master Volume row enabled (MenuLength=7)" );
+	return 1;
+
+	unguard;
+}
+
+static UBOOL UE1AndroidHandleMasterVolumeMenuInputV232( UNSDLViewport* Viewport, INT iKey, EInputAction Action )
+{
+	guard(UE1AndroidHandleMasterVolumeMenuInputV232);
+
+	if( iKey != IK_Left && iKey != IK_Right && iKey != IK_Enter )
+		return 0;
+
+	AMenu* Menu = UE1AndroidGetActiveMenu( Viewport );
+	if( !UE1AndroidMenuIsExactClass( Menu, "UnrealVideoMenu" ) || Menu->Selection != 7 )
+		return 0;
+
+	UProperty* MenuListProperty = FindField<UProperty>( Menu->GetClass(), "MenuList" );
+	const char* Row = UE1AndroidMenuStringAtV232( Menu, MenuListProperty, 7 );
+	if( !Row || appStricmp( Row, GAndroidMasterVolumeLabelV232 ) )
+		return 0;
+
+	// Swallow every action of these keys on this row so the stock script never
+	// runs its Sound Quality toggle for row 7.
+	if( Action != IST_Press || iKey == IK_Enter )
+		return 1;
+
+	const INT Current = UE1AndroidGetMasterVolumeV232();
+	const INT Snapped = ( Current + GAndroidMasterVolumeStepV232 / 2 ) / GAndroidMasterVolumeStepV232;
+	// Lowest step is ~6%, not 0: a saved 0 is treated as full volume (old configs),
+	// and Music/Sound Volume already go down to silence.
+	const INT NewVolume = Clamp( ( Snapped + ( iKey == IK_Right ? 1 : -1 ) ) * GAndroidMasterVolumeStepV232, GAndroidMasterVolumeStepV232, 255 );
+	if( NewVolume == Current )
+		return 1;
+
+	// Same path the stock Music/Sound Volume rows use: updates the class defaults,
+	// the live OpenAL subsystem (PostEditChange sets the listener gain) and the ini.
+	char Cmd[96];
+	appSprintf( Cmd, "set ini:Engine.Engine.AudioDevice MasterVolume %i", NewVolume );
+	Viewport->Exec( Cmd );
+
+	char Value[16];
+	appSprintf( Value, "%i", NewVolume );
+	GConfigCache.SetString( "NOpenALDrv.NOpenALAudioSubsystem", "MasterVolume", Value );
+	GConfigCache.SaveAllConfigs();
+
+	debugf( NAME_Log, "Android master volume changed: %i", NewVolume );
+	return 1;
+
+	unguard;
+}
+
 static void UE1AndroidPatchJoinMenuOnObject( UObject* Object, UProperty* MenuLengthProperty, UProperty* SelectionProperty, UProperty* MenuListProperty, UProperty* HelpMessageProperty )
 {
 	guard(UE1AndroidPatchJoinMenuOnObject);
@@ -1900,7 +2025,7 @@ static void UE1AndroidRefreshRuntimeMenuPatches()
 	// the help panel, so moving the help panel up via MenuLength also covers the
 	// obsolete value row on the stock UnrealVideoMenu.
 	if( !VideoMenuPatched )
-		VideoMenuPatched = UE1AndroidPatchMenuClassLengthAndTail( "UnrealVideoMenu", 6, 7 );
+		VideoMenuPatched = UE1AndroidPatchVideoMenuMasterVolumeV232(); // UNREAL_ANDROID_MASTER_VOLUME_MENU_V232
 	if( !VideoMenuCosmetics )
 		VideoMenuCosmetics = UE1AndroidPatchVideoMenuCosmetics();
 
@@ -2967,6 +3092,10 @@ UBOOL UNSDLViewport::CauseInputEvent( INT iKey, EInputAction Action, FLOAT Delta
 
 		// AUDIO/VIDEO Gamma row: DPAD/arrow left decreases, right increases.
 		if( UE1AndroidHandleGammaMenuInput( this, iKey, Action ) )
+			return 1;
+
+		// AUDIO/VIDEO Master Volume row (UNREAL_ANDROID_MASTER_VOLUME_MENU_V232).
+		if( UE1AndroidHandleMasterVolumeMenuInputV232( this, iKey, Action ) )
 			return 1;
 
 		// UnrealPlayerMenu originally exposes only Name/Team/Skin. The restored

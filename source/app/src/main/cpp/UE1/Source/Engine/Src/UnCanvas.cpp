@@ -584,7 +584,13 @@ void UCanvas::execDrawText( FFrame& Stack, BYTE*& Result )
 	FLOAT AndroidMenuStartX = 0.5f * ClipX - 120.0f;
 	if( AndroidMenuStartX < 40.0f ) AndroidMenuStartX = 40.0f;
 
-	FLOAT AndroidMenuStartY = 0.5f * ( ClipY - 6.0f * AndroidMenuSpacing - 128.0f );
+	// UNREAL_ANDROID_MASTER_VOLUME_MENU_V232: StartY follows the menu's real length
+	// (7 with the Master Volume row, 6 when rows 7+ are hidden).
+	const UBOOL AndroidInVideoMenu = AndroidCanvasActiveMenuIs( this, "UnrealVideoMenu" );
+	FLOAT AndroidVideoMenuLength = 6.0f;
+	if( AndroidInVideoMenu && Viewport->Actor->myHUD->MainMenu->MenuLength > 0 )
+		AndroidVideoMenuLength = (FLOAT)Viewport->Actor->myHUD->MainMenu->MenuLength;
+	FLOAT AndroidMenuStartY = 0.5f * ( ClipY - AndroidVideoMenuLength * AndroidMenuSpacing - 128.0f );
 	if( AndroidMenuStartY < 36.0f ) AndroidMenuStartY = 36.0f;
 
 	const FLOAT AndroidValueX = AndroidMenuStartX + 152.0f;
@@ -608,7 +614,19 @@ void UCanvas::execDrawText( FFrame& Stack, BYTE*& Result )
 		if( CurX >= AndroidXLeft && CurX <= AndroidXRight
 		&&  AndroidCanvasNearlyEqual( CurY, AndroidMenuStartY + AndroidMenuSpacing * 6.0f, AndroidRowTolerance ) )
 		{
-			return;
+			// UNREAL_ANDROID_MASTER_VOLUME_MENU_V232: row 7 is Master Volume; draw its
+			// value instead of the stock Sound Quality High/Low.
+			if( !( AndroidInVideoMenu && AndroidVideoMenuLength >= 7.0f ) )
+				return;
+			static char AndroidMasterVolumeText[16];
+			char AndroidValue[32];
+			INT AndroidMasterVolume = 255;
+			if( GConfigCache.GetString( "NOpenALDrv.NOpenALAudioSubsystem", "MasterVolume", AndroidValue, sizeof(AndroidValue) ) && AndroidValue[0] )
+				AndroidMasterVolume = appAtoi( AndroidValue );
+			if( AndroidMasterVolume <= 0 || AndroidMasterVolume > 255 )
+				AndroidMasterVolume = 255;
+			appSprintf( AndroidMasterVolumeText, "%i%%", ( AndroidMasterVolume * 100 + 127 ) / 255 );
+			AndroidDrawTextV125 = AndroidMasterVolumeText;
 		}
 	}
 
